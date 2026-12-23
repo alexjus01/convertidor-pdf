@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convertidor PDF</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--tx:#10233f;--ln:#b9c6d8;--az:#00377b;--am:#ffc20e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1726;--card:#17243a;--tx:#e8eef8;--ln:#3a4b68;--az:#2f6fc4;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Calibri,"Segoe UI",sans-serif}
+main{display:flex;flex-wrap:wrap;gap:20px;padding:20px;align-items:flex-start}
+#editor{flex:1 1 320px}
+h1{font-size:1.4rem;margin:0 0 12px;border-bottom:4px solid var(--am)}
+label{display:block;margin:8px 0}
+input,textarea{display:block;width:100%;padding:8px;font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:4px}
+.ev{background:var(--card);border:2px dashed var(--ln);border-radius:6px;padding:10px;margin:10px 0}
+.ev:focus-within{border-color:var(--am)}
+.ev img{max-width:100%;max-height:120px}
+button{font:inherit;padding:9px 14px;margin:4px 4px 4px 0;border:0;border-radius:4px;background:var(--az);color:#fff;cursor:pointer}
+#hoja{flex:1 1 420px;max-width:794px;background:#fff;color:#000;padding:40px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;margin-bottom:28px}
+td,th{border:1px solid #000;padding:8px;font-weight:400}
+#hoja p{white-space:pre-wrap}
+figure{margin:0 0 20px;break-inside:avoid}
+figure img{display:block;max-width:100%;max-height:120mm;margin:0 auto 6px}
+@page{size:A4;margin:15mm}
+@media print{:root{--bg:#fff}#editor{display:none}main{display:block;padding:0}#hoja{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<main>
+<section id="editor">
+<h1>Convertidor PDF</h1>
+<label>ID del cliente<input id="id" inputmode="numeric"></label>
+<label>Fecha<input id="fecha" type="date"></label>
+<label>Usuario AS400<input id="usuario"></label>
+<label>Motivo<input id="motivo" list="motivos"></label>
+<datalist id="motivos"><option>Acreditación fallida</option></datalist>
+<label>Descripción del reclamo<textarea id="desc" rows="4"></textarea></label>
+<div id="evs"></div>
+<button id="add">Agregar evidencia</button>
+<button id="pdf">Descargar PDF</button>
+<button id="clear">Nuevo reclamo</button>
+<p>En la ventana que se abre, elige “Guardar como PDF”.</p>
+</section>
+<article id="hoja">
+<table><tr><th>ID DEL CLIENTE</th><th>FECHA</th><th>USUARIO AS400</th><th>MOTIVO</th></tr>
+<tr><td id="v-id"></td><td id="v-fecha"></td><td id="v-usuario"></td><td id="v-motivo"></td></tr></table>
+<p id="v-desc"></p>
+<div id="figs"></div>
+</article>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+['id','fecha','usuario','motivo','desc'].forEach(k=>$(k).oninput=()=>{
+  const v=$(k).value;
+  $('v-'+k).textContent=k==='fecha'?v.split('-').reverse().join('/'):v;
+});
+function evidencia(){
+  const box=document.createElement('div'),fig=document.createElement('figure');
+  box.className='ev';
+  box.innerHTML='<input type="file" accept="image/*" aria-label="Imagen"><input placeholder="Pegar captura aquí (Ctrl+V)" aria-label="Pegar captura"><input placeholder="Texto bajo la imagen" aria-label="Texto bajo la imagen"><button>Quitar</button>';
+  const [file,paste,txt]=box.querySelectorAll('input');
+  const img=document.createElement('img'),cap=document.createElement('figcaption');
+  img.hidden=true;img.alt='Evidencia';fig.append(img,cap);
+  const cargar=f=>{if(!f)return;const r=new FileReader();r.onload=()=>{img.src=r.result;img.hidden=false};r.readAsDataURL(f)};
+  file.onchange=()=>cargar(file.files[0]);
+  box.onpaste=e=>{const it=[...e.clipboardData.items].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();cargar(it.getAsFile())}};
+  txt.oninput=()=>cap.textContent=txt.value;
+  box.querySelector('button').onclick=()=>{box.remove();fig.remove()};
+  $('evs').append(box);$('figs').append(fig);
+}
+$('add').onclick=evidencia;
+$('pdf').onclick=()=>{
+  const t=document.title;
+  document.title='Reclamo_ID_'+($('id').value||'sin_ID');
+  window.print();
+  document.title=t;
+};
+let armado=false;
+$('clear').onclick=()=>{
+  if(!armado){armado=true;$('clear').textContent='Confirmar: borrar todo';setTimeout(()=>{armado=false;$('clear').textContent='Nuevo reclamo'},4000);return}
+  location.reload();
+};
+evidencia();
+</script>
+</body>
+</html>
